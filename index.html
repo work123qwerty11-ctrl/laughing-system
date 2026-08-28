@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Nexus Exchange Pro — Вход</title>
+<style>
+:root{--bg:#06130f;--panel:#0d1b16;--panel2:#07120f;--border:#244137;--text:#f5f7f6;--muted:#7db59e;--green:#4ee89a;--green2:#35d987;--danger:#ff5a5f}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:radial-gradient(circle at 38% 25%,#0a2119 0,#06130f 36%,#03100c 100%);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+.card{width:min(430px,100%);background:rgba(9,27,21,.96);border:1px solid #1f3b31;border-radius:28px;padding:30px 28px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.brand{font-weight:900;font-size:22px;letter-spacing:-.5px;margin:0 0 24px}.brand .accent{color:var(--green)}
+h1{font-size:29px;line-height:1.15;margin:0 0 20px;font-weight:850;letter-spacing:-.8px}.sub{color:#79b69d;font-size:14px;line-height:1.5;margin:0 0 14px}
+.tabs{display:flex;gap:9px;margin:10px 0 16px}.tab{border:1px solid #27483c;background:#10251e;color:white;font-weight:800;border-radius:12px;padding:11px 17px;cursor:pointer}.tab.active{background:var(--green);border-color:var(--green);color:#001d10}
+label{display:block;font-size:13px;font-weight:700;margin:0 0 8px}.field{margin-bottom:14px}input{width:100%;height:44px;border-radius:13px;border:1px solid #28503f;background:#061510;color:#fff;padding:0 13px;font-size:14px;outline:none}input:focus{border-color:var(--green);box-shadow:0 0 0 2px rgba(78,232,154,.12)}
+.primary{width:100%;height:42px;border:0;border-radius:13px;background:var(--green);font-weight:900;color:#002013;cursor:pointer;margin-top:1px}.primary:hover{background:#67f2aa}.error{min-height:20px;color:var(--danger);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:14px}.hint{font-size:12px;color:#6fa58f;margin-top:14px;line-height:1.45}.hidden{display:none}
+@media(max-width:520px){.card{padding:25px 20px;border-radius:22px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<main class="card">
+<div class="brand">NEXUS <span class="accent">EXCHANGE PRO</span></div>
+<h1>Institutional trading terminal</h1>
+<p class="sub">Full-stack control panel with markets, spot trading, copy trading, wallet and account operations.</p>
+<div class="tabs">
+<button class="tab active" id="loginTab">Вход</button>
+<button class="tab" id="registerTab">Регистрация</button>
+</div>
+<form id="authForm">
+<div class="field hidden" id="nameField"><label>Имя</label><input autocomplete="name" id="name" placeholder="Ваше имя"/></div>
+<div class="field"><label>Email</label><input autocomplete="email" id="email" placeholder="EMAIL" required="" type="email"/></div>
+<div class="field"><label>Пароль</label><input autocomplete="current-password" id="password" minlength="6" placeholder="••••••••••" required="" type="password"/></div>
+<button class="primary" id="submitBtn" type="submit">Войти</button>
+<div class="error" id="error"></div>
+</form>
+<div class="hint">GitHub Pages версия: аккаунты и сессия сохраняются только в этом браузере.</div>
+</main>
+<script>
+const DB='nexus_users_v1', SESSION='nexus_session_v1', STATE='nexus_state_v2';
+let mode='login';
+const $=id=>document.getElementById(id);
+function users(){try{return JSON.parse(localStorage.getItem(DB)||'[]')}catch{return []}}
+function saveUsers(v){localStorage.setItem(DB,JSON.stringify(v))}
+function setMode(v){mode=v;$('loginTab').classList.toggle('active',v==='login');$('registerTab').classList.toggle('active',v==='register');$('nameField').classList.toggle('hidden',v!=='register');$('submitBtn').textContent=v==='login'?'Войти':'Создать аккаунт';$('password').autocomplete=v==='login'?'current-password':'new-password';$('error').textContent=''}
+$('loginTab').onclick=()=>setMode('login');$('registerTab').onclick=()=>setMode('register');
+if(localStorage.getItem(SESSION)) location.replace('dashboard.html');
+// Demo admin
+let u=users(); if(!u.some(x=>x.email==='admin@nexus.local')){u.push({name:'Administrator',email:'admin@nexus.local',password:'admin12345',role:'admin'});saveUsers(u)}
+$('authForm').addEventListener('submit',e=>{e.preventDefault();const email=$('email').value.trim().toLowerCase(), pass=$('password').value, name=$('name').value.trim();let list=users();
+ if(mode==='register'){if(!name){$('error').textContent='Введите имя';return}if(list.some(x=>x.email===email)){$('error').textContent='Пользователь уже существует';return}const user={name,email,password:pass,role:'user'};list.push(user);saveUsers(list);let st={};try{st=JSON.parse(localStorage.getItem(STATE)||'{}')}catch{};st[email]={balance:0,pnl:0,activity:[{time:new Date().toISOString(),type:'Account created',details:'Registration completed'}],investments:[],connections:[]};localStorage.setItem(STATE,JSON.stringify(st));localStorage.setItem(SESSION,JSON.stringify({name,email,role:'user'}));location.href='dashboard.html';}
+ else{const user=list.find(x=>x.email===email&&x.password===pass);if(!user){$('error').textContent='Неверный email или пароль';return}localStorage.setItem(SESSION,JSON.stringify({name:user.name,email:user.email,role:user.role||'user'}));location.href='dashboard.html';}
+});
+</script>
+</body></html>
